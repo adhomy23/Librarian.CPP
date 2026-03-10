@@ -1,0 +1,173 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <limits>
+
+using namespace std;
+
+// --- Helper for Input Validation ---
+void clearInput() {
+    cin.clear();
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+}
+
+// --- Member Management ---
+struct Member {
+    int id;
+    string name;
+    // We'll keep it simple for the File I/O example
+};
+
+struct MemberNode {
+    Member data;
+    MemberNode* next;
+    MemberNode(int i, string n) : next(nullptr) { data.id = i; data.name = n; }
+};
+
+class MemberRecords {
+    MemberNode* head;
+public:
+    MemberRecords() : head(nullptr) {}
+
+    void addMember(int id, string name) {
+        MemberNode* newNode = new MemberNode(id, name);
+        newNode->next = head;
+        head = newNode;
+    }
+
+    // --- File I/O: Saving Members ---
+    void saveToFile() {
+        ofstream outFile("members.txt");
+        MemberNode* temp = head;
+        while (temp) {
+            outFile << temp->data.id << "," << temp->data.name << endl;
+            temp = temp->next;
+        }
+        outFile.close();
+    }
+
+    // --- File I/O: Loading Members ---
+    void loadFromFile() {
+        ifstream inFile("members.txt");
+        if (!inFile) return;
+        int id; string name;
+        while (inFile >> id) {
+            inFile.ignore(); // skip comma
+            getline(inFile, name);
+            addMember(id, name);
+        }
+        inFile.close();
+    }
+
+    void display() {
+        MemberNode* temp = head;
+        while (temp) {
+            cout << "ID: " << temp->data.id << " | Name: " << temp->data.name << endl;
+            temp = temp->next;
+        }
+    }
+};
+
+// --- Book Inventory (BST) ---
+struct Book {
+    int id;
+    string title;
+};
+
+struct BookNode {
+    Book data;
+    BookNode *left, *right;
+    BookNode(int i, string t) : left(nullptr), right(nullptr) { data.id = i; data.title = t; }
+};
+
+class BookInventory {
+    BookNode* root;
+
+    BookNode* insert(BookNode* node, int id, string title) {
+        if (!node) return new BookNode(id, title);
+        if (id < node->data.id) node->left = insert(node->left, id, title);
+        else if (id > node->data.id) node->right = insert(node->right, id, title);
+        return node;
+    }
+
+    void saveRecursive(BookNode* node, ofstream& outFile) {
+        if (node) {
+            outFile << node->data.id << "," << node->data.title << endl;
+            saveRecursive(node->left, outFile);
+            saveRecursive(node->right, outFile);
+        }
+    }
+
+    void inorder(BookNode* node) {
+        if (node) {
+            inorder(node->left);
+            cout << "ID: " << node->data.id << " | Title: " << node->data.title << endl;
+            inorder(node->right);
+        }
+    }
+
+public:
+    BookInventory() : root(nullptr) {}
+
+    void add(int id, string title) { root = insert(root, id, title); }
+
+    void saveToFile() {
+        ofstream outFile("books.txt");
+        saveRecursive(root, outFile);
+        outFile.close();
+    }
+
+    void loadFromFile() {
+        ifstream inFile("books.txt");
+        if (!inFile) return;
+        int id; string title;
+        while (inFile >> id) {
+            inFile.ignore();
+            getline(inFile, title);
+            add(id, title);
+        }
+        inFile.close();
+    }
+
+    void display() { inorder(root); }
+};
+
+int main() {
+    MemberRecords members;
+    BookInventory books;
+
+    // Load data at startup
+    members.loadFromFile();
+    books.loadFromFile();
+
+    int choice;
+    while (true) {
+        cout << "\n1. Add Member\n2. Add Book\n3. View All\n4. Save & Exit\nChoice: ";
+        if (!(cin >> choice)) { clearInput(); continue; }
+
+        if (choice == 1) {
+            int id; string name;
+            cout << "ID: "; cin >> id; cin.ignore();
+            cout << "Name: "; getline(cin, name);
+            members.addMember(id, name);
+        } 
+        else if (choice == 2) {
+            int id; string title;
+            cout << "ID: "; cin >> id; cin.ignore();
+            cout << "Title: "; getline(cin, title);
+            books.add(id, title);
+        }
+        else if (choice == 3) {
+            cout << "\n--- Members ---\n"; members.display();
+            cout << "\n--- Books ---\n"; books.display();
+        }
+        else if (choice == 4) {
+            members.saveToFile();
+            books.saveToFile();
+            cout << "Data saved. Goodbye!\n";
+            break;
+        }
+    }
+    return 0;
+}
