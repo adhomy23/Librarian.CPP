@@ -16,7 +16,6 @@ void clearInput() {
 struct Member {
     int id;
     string name;
-    // We'll keep it simple for the File I/O example
 };
 
 struct MemberNode {
